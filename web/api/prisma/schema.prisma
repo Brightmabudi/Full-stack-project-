@@ -1,0 +1,78 @@
+// This is your Database Blueprint
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 1. USER
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  password      String    // Hashed password
+  name          String
+  role          Role      @default(STUDENT)
+  
+  // Gamification Stats
+  xp            Int       @default(0)
+  level         Int       @default(1)
+  streak        Int       @default(0)
+  lastLogin     DateTime  @default(now())
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+// 2. COURSE
+model Course {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  coverImage  String
+  price       String
+  difficulty  String   // 'Beginner', 'Intermediate', 'Advanced'
+  
+  lessons     Lesson[]
+  exams       Exam[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// 3. LESSON (With Quiz JSON)
+model Lesson {
+  id          String   @id @default(uuid())
+  courseId    String
+  title       String
+  content     String   // The text/markdown content
+  type        String   // 'text' or 'video'
+  xpReward    Int      @default(50)
+  order       Int      // 1, 2, 3...
+  
+  // Store the quiz questions as raw JSON
+  quiz        Json?    
+  
+  course      Course   @relation(fields: [courseId], references: [id])
+}
+
+// 4. EXAM
+model Exam {
+  id              String   @id @default(uuid())
+  courseId        String
+  title           String
+  durationMinutes Int
+  
+  // Store exam questions as raw JSON
+  questions       Json
+  
+  course          Course   @relation(fields: [courseId], references: [id])
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
